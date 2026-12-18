@@ -34,7 +34,7 @@ error of the total reserve. Other approaches considered are bootstrap prediction
 overdispersed-Poisson GLMs for incremental claims, and Bornhuetter-Ferguson
 reserves $\widehat{R}_i^{\mathrm{BF}} = B_i (1 - \widehat{p}_i)$, where $B_i$ is an
 external expected ultimate and
-$\widehat{p}_i = \left(\prod_{k=d_i}^{n-1} \widehat{f}_k\right)^{-1}$ is the
+$`\widehat{p}_i = \left(\prod_{k=d_i}^{n-1} \widehat{f}_k\right)^{-1}`$ is the
 estimated paid proportion. A tail factor is needed if age $n$ is not ultimate.
 
 ### Project directions
