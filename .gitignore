@@ -17,3 +17,6 @@ dist/
 
 # Environment files
 .env
+
+# Repomix
+repomix-output.*
