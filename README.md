@@ -61,6 +61,7 @@ estimated paid proportion. A tail factor is needed if age $n$ is not ultimate.
 
 ```
 .
+├── .github/              # Pull request template and GitHub Actions workflows
 ├── data/
 │   ├── raw/              # Original, unmodified triangles
 │   └── processed/        # Cleaned and transformed data
