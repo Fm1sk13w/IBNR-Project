@@ -65,7 +65,7 @@ estimated paid proportion. A tail factor is needed if age $n$ is not ultimate.
 │   ├── raw/              # Original, unmodified triangles
 │   └── processed/        # Cleaned and transformed data
 ├── docs/                 # Methodology notes and design documents
-├── test/                 # Tests storage
+├── tests/                 # Tests storage
 ├── notebooks/            # Exploratory and reporting notebooks
 ├── reports/figures/      # Figures produced for the final report
 └── src/reserving/
@@ -86,6 +86,7 @@ source .venv/bin/activate     # Windows Git Bash: source .venv/Scripts/activate
                               # Windows PowerShell: .venv\Scripts\Activate.ps1
 python -m pip install -e ".[dev]"
 ```
+More complex instructions are stored in CONTRIBUTING.md file. 
 
 ## Basic Git workflow
 
