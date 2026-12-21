@@ -35,15 +35,11 @@ target-version = "py310"
 line-length = 88
 
 [tool.ruff.lint]
-# E/W: PEP 8 style, F: Pyflakes, I: import order, N: PEP 8 naming.
-# Docstring checks (D) are intentionally omitted so missing or informal
-# docstrings do not block development; use NumPy style when writing them.
-select = ["E", "F", "W", "I", "N"]
-
-[tool.ruff.lint.pydocstyle]
-convention = "numpy"
+# "D" (docstrings) is enabled; D1 (missing docstrings) is ignored for now
+# because most modules do not have docstrings yet.
+select = ["E", "F", "I", "UP", "B", "SIM", "D"]
+ignore = ["D1"]
 
 [tool.mypy]
 python_version = "3.10"
 ignore_missing_imports = true
-warn_unused_configs = true
