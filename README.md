@@ -1,5 +1,7 @@
 # IBNR Reserving: Chain-Ladder and Stochastic Claims Reserving
 
+[![CI](https://github.com/Fm1sk13w/IBNR-Project/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Fm1sk13w/IBNR-Project/actions/workflows/ci.yml)
+
 ## Project goal
 
 *IBNR* means incurred but not reported. A paid-claims triangle is used to estimate
@@ -87,7 +89,7 @@ source .venv/bin/activate     # Windows Git Bash: source .venv/Scripts/activate
                               # Windows PowerShell: .venv\Scripts\Activate.ps1
 python -m pip install -e ".[dev]"
 ```
-More complex instructions are stored in CONTRIBUTING.md file. 
+More detailed instructions are in [CONTRIBUTING.md](CONTRIBUTING.md). 
 
 ## Basic Git workflow
 
