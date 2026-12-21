@@ -101,4 +101,14 @@ git push
 
 ## Authors
 
-Franziska Kossatz, Joanna Kusy, Bartosz Łuksza, Filip Miśkiewicz, Tomasz Srebrniak## Development checks```bashpytestruff check .ruff format --check .mypy src```
+Franziska Kossatz, Joanna Kusy, Bartosz Łuksza, Filip Miśkiewicz, Tomasz Srebrniak
+
+## Development checks
+
+```bash
+pytest
+ruff check .
+ruff format --check .
+mypy src
+```
+
