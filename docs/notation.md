@@ -3,7 +3,7 @@
 Our sources describe the same quantities with different letters. This page maps them
 to each other and fixes the names used in the code.
 
-- **README**: the notation of the project `README.md`, used in our documentation.
+- **Our Project**: the notation of the project, used in our documentation.
 - **Mack**: T. Mack (1993), *Distribution-free calculation of the standard error of
   chain ladder reserve estimates*.
 - **E&V**: P. D. England and R. J. Verrall (2002), *Stochastic claims reserving in
@@ -13,7 +13,7 @@ to each other and fixes the names used in the code.
 
 The same letter can mean different things:
 
-| Letter | README | Mack | E&V |
+| Letter | Our Project | Mack | E&V |
 |---|---|---|---|
 | $`C`$ | cumulative payments | cumulative claims | **incremental** claims |
 | $`D`$ | not used | the set of all observed data | **cumulative** claims $`D_{ij}`$ (and, in section 7.2, the set of future cells) |
@@ -21,7 +21,7 @@ The same letter can mean different things:
 
 ## Data and predictions
 
-| Quantity | README | Mack | E&V |
+| Quantity | Our Project | Mack | E&V |
 |---|---|---|---|
 | Number of accident years and development ages | $`n`$ | $`I`$ | $`n`$ |
 | Accident (origin) year | $`i`$ | $`i`$ | $`i`$ |
@@ -39,23 +39,22 @@ The same letter can mean different things:
 | Expected ultimate claims from outside the triangle | $`B_i`$ | not used | $`U_i^{BF}`$ |
 
 $`X_{i,k}`$ is our own symbol for incremental payments, with $`X_{i,1} = C_{i,1}`$.
-The README does not need one, and the letter $`C`$ is already taken.
 
 "Ultimate" means the value at age $`n`$, the last age in the triangle. Payments after
 that age need a tail factor.
 
 ## The index shift
 
-The README and Mack label a development factor by the age it **starts from**. E&V
+Our Project and Mack label a development factor by the age it **starts from**. E&V
 label it by the age it **leads to**:
 
 ```math
-f_k = \lambda_{k+1}, \qquad \sigma_k^2 \ (\text{README, Mack}) = \sigma_{k+1}^2 \ (\text{E\&V}).
+f_k = \lambda_{k+1}, \qquad \sigma_k^2 \ (\text{Our Project, Mack}) = \sigma_{k+1}^2 \ (\text{E\&V}).
 ```
 
 For the step from age 9 to age 10:
 
-| Parameter | README and Mack | E&V |
+| Parameter | Our Project and Mack | E&V |
 |---|---|---|
 | Development factor | $`f_9`$ | $`\lambda_{10}`$ |
 | Variance parameter | $`\sigma_9^2`$ | $`\sigma_{10}^2`$ |
@@ -67,7 +66,7 @@ accident year $`i`$ is
 \prod_{k=d_i}^{n-1} f_k = \lambda_{n-i+2} \, \lambda_{n-i+3} \cdots \lambda_n .
 ```
 
-The code always follows the README and Mack: the factor stored for development age
+The code always follows Our Project and Mack: the factor stored for development age
 $`k`$ describes the step from $`k`$ to $`k+1`$.
 
 ## Model parameters that appear only in E&V
