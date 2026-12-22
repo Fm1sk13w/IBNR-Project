@@ -34,6 +34,8 @@ The same letter can mean different things:
 | Ultimate claims | $`C_{i,n}`$ | $`C_{iI}`$ | $`U_i = D_{in}`$ |
 | Reserve of one accident year | $`R_i`$ | $`R_i`$ | $`R_i`$ |
 | Total reserve | $`R`$ | $`R`$ | $`R`$ |
+| Estimated reserve of one accident year | $`\widehat{R}_i`$ | $`\widehat{R}_i`$ | $`\widehat{R}_i`$ (section 7.3), $`\widehat{C}_{i+}`$ (section 7.2) |
+| Estimated total reserve | $`\widehat{R}`$ | $`\widehat{R}`$ | $`\widehat{R}`$ (section 7.3), $`\widehat{C}_{++}`$ (section 7.2) |
 | Development factor from age $`k`$ to $`k+1`$ | $`f_k`$ | $`f_k`$ | $`\lambda_{k+1}`$ |
 | Variance parameter from age $`k`$ to $`k+1`$ | $`\sigma_k^2`$ | $`\sigma_k^2`$ | $`\sigma_{k+1}^2`$ |
 | Expected ultimate claims from outside the triangle | $`B_i`$ | not used | $`U_i^{BF}`$ |
@@ -77,7 +79,7 @@ $`k`$ describes the step from $`k`$ to $`k+1`$.
 | $`\phi_j`$ | variance parameter of the Normal approximation to the negative binomial model; it plays the role of $`\sigma_j^2`$ in Mack's model |
 | $`m_{ij}`$ | expected incremental payment |
 | $`c, \alpha_i, \beta_j`$ | intercept, accident year effect and development age effect in $`\log m_{ij} = c + \alpha_i + \beta_j`$ |
-| $`x_i, y_j`$ | expected ultimate claims and share paid at age $`j`$ in $`m_{ij} = x_i y_j`$ |
+| $`x_i, y_j`$ | expected ultimate claims of accident year $`i`$ and proportion of ultimate claims emerging at age $`j`$ in $`m_{ij} = x_i y_j`$, where $`\sum_{k=1}^{n} y_k = 1`$ |
 
 ## Names in the code
 
