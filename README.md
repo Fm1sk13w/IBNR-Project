@@ -103,4 +103,4 @@ git push
 
 ## Authors
 
-Franziska Kossatz, Joanna Kusy, Bartosz Łuksza, Filip Miśkiewicz, Tomasz Srebrniak
+Franziska Kossatz, Joanna Kusy, Bartosz Łuksza, Filip Miśkiewicz, Tomasz Srebniak
