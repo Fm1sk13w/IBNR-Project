@@ -39,7 +39,10 @@ a new terminal to work on the project.
 ## 2. Working on an issue
 
 All tasks live in GitHub Issues. They are numbered in the suggested working order
-and each one lists the issues it depends on.
+and each one lists the issues it depends on. Before starting the work on any issue,
+it is highly recommended to read the issues that are already done
+(Project -> IBNR reserving -> status: Done). After selecting the issue, you can
+read what it provides and the comments left by the contributors. 
 
 1. **Pick an issue.** Assign yourself or leave a comment that you take it. Several
    people can work on one issue; say in a comment who does which part.
