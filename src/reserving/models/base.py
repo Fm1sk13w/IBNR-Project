@@ -12,10 +12,26 @@ from reserving.data import Triangle
 
 FloatArray = npt.NDArray[np.float64]
 
+_ARRAY_FIELD_NAMES = (
+    "ultimate_claims",
+    "reserves",
+    "prediction_errors",
+    "simulated_total_reserves",
+    "process_variance",
+    "estimation_variance",
+    "development_factors",
+    "completed_cumulative_payments",
+)
 
-@dataclass
+
+@dataclass(frozen=True, eq=False)
 class ReserveEstimate:
     """Store the results of a reserving method.
+
+    The result is read-only: fields cannot be reassigned and the arrays are
+    read-only copies, so later code cannot change results by accident. An
+    estimate is equal only to itself, because comparing arrays element by element
+    does not give a single truth value.
 
     Attributes
     ----------
@@ -39,6 +55,11 @@ class ReserveEstimate:
         Process variance for each accident year, if available.
     estimation_variance : FloatArray or None
         Estimation variance for each accident year, if available.
+    total_process_variance : float or None
+        Process variance of the total reserve, if available.
+    total_estimation_variance : float or None
+        Estimation variance of the total reserve, including the covariances
+        between accident years, if available.
     development_factors : FloatArray or None
         Estimated factors between successive development ages, if available.
     completed_cumulative_payments : FloatArray or None
@@ -58,8 +79,21 @@ class ReserveEstimate:
 
     process_variance: FloatArray | None = None
     estimation_variance: FloatArray | None = None
+    total_process_variance: float | None = None
+    total_estimation_variance: float | None = None
     development_factors: FloatArray | None = None
     completed_cumulative_payments: FloatArray | None = None
+
+    def __post_init__(self) -> None:
+        """Replace every array with a read-only copy."""
+        for field_name in _ARRAY_FIELD_NAMES:
+            values = getattr(self, field_name)
+            if values is None:
+                continue
+            read_only_values = np.array(values, dtype=float)
+            read_only_values.setflags(write=False)
+            # A frozen dataclass only allows assignment through object.__setattr__.
+            object.__setattr__(self, field_name, read_only_values)
 
 
 class ReservingMethod(Protocol):

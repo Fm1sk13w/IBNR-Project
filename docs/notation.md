@@ -107,8 +107,8 @@ Names for one value are singular. Names for arrays or tables are plural.
 | no symbol | `tail_factor` |
 | $`m_{ij}`$ | `expected_incremental_payments` |
 | $`\phi`$ | `dispersion_parameter` |
-| process variance | `process_variance` |
-| estimation variance | `estimation_variance` |
+| process variance | `process_variance`, `total_process_variance` |
+| estimation variance | `estimation_variance`, `total_estimation_variance` |
 | mean squared prediction error | `mean_squared_prediction_error` |
 | prediction error | `prediction_errors`, `total_prediction_error` |
 | simulated values of $`R`$ | `simulated_total_reserves` |

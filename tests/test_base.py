@@ -1,7 +1,10 @@
 """Tests for the shared reserving interface and comparison table."""
 
+from dataclasses import FrozenInstanceError
+
 import numpy as np
 import pandas as pd
+import pytest
 
 from reserving.data import Triangle
 from reserving.models.base import (
@@ -39,6 +42,8 @@ def test_dummy_method_and_single_estimate_dataframe() -> None:
     assert estimate.prediction_errors is None
     assert estimate.total_prediction_error is None
     assert estimate.simulated_total_reserves is None
+    assert estimate.total_process_variance is None
+    assert estimate.total_estimation_variance is None
 
     expected_table = pd.DataFrame(
         {
@@ -50,6 +55,26 @@ def test_dummy_method_and_single_estimate_dataframe() -> None:
         }
     )
     pd.testing.assert_frame_equal(estimates_to_dataframe(estimate), expected_table)
+
+
+def test_reserve_estimate_is_read_only() -> None:
+    reserves = np.array([0.0, 60.0])
+    estimate = ReserveEstimate(
+        method_name="Dummy",
+        accident_years=(2024, 2025),
+        ultimate_claims=np.array([150.0, 170.0]),
+        reserves=reserves,
+        total_reserve=60.0,
+    )
+
+    # The estimate keeps its own copy, independent of the array of the caller.
+    reserves[1] = -1.0
+
+    assert estimate.reserves[1] == 60.0
+    with pytest.raises(ValueError, match="read-only"):
+        estimate.reserves[1] = -1.0
+    with pytest.raises(FrozenInstanceError):
+        estimate.total_reserve = -1.0
 
 
 def test_multiple_estimates_dataframe() -> None:
