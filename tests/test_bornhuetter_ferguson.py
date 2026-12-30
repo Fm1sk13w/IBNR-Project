@@ -15,7 +15,7 @@ from reserving.models.bornhuetter_ferguson import (
     compute_expected_paid_proportions,
     expected_ultimate_claims_from_premium,
 )
-from reserving.models.chain_ladder import ChainLadder, compute_ultimate_claims
+from reserving.models.chain_ladder import ChainLadder
 
 NAN = np.nan
 
@@ -78,7 +78,9 @@ def test_raa_reproduces_england_and_verrall_table_31() -> None:
 
     # England and Verrall (Section 7.11.9, Table 31) keep the chain-ladder
     # ultimate for accident years 1..9 and set the prior for year 10 to 16,000.
-    prior_expected_ultimate_claims = compute_ultimate_claims(triangle).copy()
+    prior_expected_ultimate_claims = (
+        ChainLadder().estimate(triangle).ultimate_claims.copy()
+    )
     prior_expected_ultimate_claims[-1] = 16_000.0
 
     estimate = BornhuetterFerguson(
@@ -276,5 +278,5 @@ def test_zero_column_sum_in_triangle_raises_value_error() -> None:
     triangle = Triangle.from_cumulative([[0.0, 0.0], [0.0, NAN]])
     method = BornhuetterFerguson(expected_ultimate_claims=[100.0, 100.0])
 
-    with pytest.raises(ValueError, match="Cannot estimate development factor"):
+    with pytest.raises(ValueError, match=r"Cannot estimate .*development factor"):
         method.estimate(triangle)
