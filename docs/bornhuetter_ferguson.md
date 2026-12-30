@@ -94,6 +94,5 @@ portion of each accident year. Because the classical formulation is deterministi
 
 - `BornhuetterFerguson` implements the `ReservingMethod` protocol from
   `src/reserving/models/base.py`.
-- Development factors are currently computed locally inside
-  `src/reserving/models/bornhuetter_ferguson.py`; once issue #9 (`chain_ladder.py`)
-  is merged, this helper can be replaced by the shared chain-ladder function.
+- Development factors are estimated directly using `estimate_development_factors`
+  from `src/reserving/models/chain_ladder.py` (see [chain_ladder.md](chain_ladder.md)).

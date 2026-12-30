@@ -18,6 +18,7 @@ import numpy.typing as npt
 
 from reserving.data import Triangle
 from reserving.models.base import FloatArray, ReserveEstimate
+from reserving.models.chain_ladder import estimate_development_factors
 
 
 def expected_ultimate_claims_from_premium(
@@ -208,7 +209,7 @@ class BornhuetterFerguson:
                 f"{len(self._expected_ultimate_claims)}."
             )
 
-        development_factors = _estimate_development_factors(triangle)
+        development_factors = estimate_development_factors(triangle)
         expected_paid_proportions = compute_expected_paid_proportions(
             development_factors=development_factors,
             tail_factor=self._tail_factor,
@@ -234,48 +235,12 @@ class BornhuetterFerguson:
         )
 
 
-def _estimate_development_factors(triangle: Triangle) -> FloatArray:
-    """Estimate volume-weighted chain-ladder development factors from a triangle."""
-    # TO DO: reuse chain-ladder development factor estimation from
-    # reserving.models.chain_ladder once issue #9 is merged.
-    cumulative_payments = triangle.cumulative_payments
-    number_of_development_ages = triangle.number_of_development_ages
-    development_factors = np.empty(number_of_development_ages - 1, dtype=float)
-
-    for development_age_index in range(number_of_development_ages - 1):
-        observed_accident_years = number_of_development_ages - 1 - development_age_index
-        current_column_sum = float(
-            np.sum(cumulative_payments[:observed_accident_years, development_age_index])
-        )
-        next_column_sum = float(
-            np.sum(
-                cumulative_payments[:observed_accident_years, development_age_index + 1]
-            )
-        )
-        if current_column_sum <= 0.0:
-            raise ValueError(
-                "Cannot estimate development factor from development age "
-                f"{development_age_index + 1} to {development_age_index + 2}: "
-                f"sum of cumulative payments is {current_column_sum}."
-            )
-        development_factor = next_column_sum / current_column_sum
-        if development_factor <= 0.0:
-            raise ValueError(
-                "Estimated development factor from development age "
-                f"{development_age_index + 1} to {development_age_index + 2} "
-                f"must be strictly positive, got {development_factor}."
-            )
-        development_factors[development_age_index] = development_factor
-
-    return development_factors
-
-
 def _complete_cumulative_payments(
     triangle: Triangle,
     expected_ultimate_claims: FloatArray,
     expected_paid_proportions: FloatArray,
 ) -> FloatArray:
-    """Fill future cells of the cumulative triangle using the BF payment pattern."""
+    """Fill future cumulative payments using the Bornhuetter-Ferguson pattern."""
     completed_cumulative_payments = triangle.cumulative_payments.copy()
     number_of_accident_years = triangle.number_of_accident_years
     latest_cumulative_payments = triangle.latest_cumulative_payments
@@ -353,10 +318,10 @@ def _to_validated_finite_vector(
     minimum_length: int,
 ) -> FloatArray:
     """Convert an input into a finite 1D float array of at least minimum_length."""
+    raw_array = np.asarray(values)
+    if raw_array.dtype == bool:
+        raise ValueError(f"{name} must contain numeric values, not booleans.")
     try:
-        raw_array = np.asarray(values)
-        if raw_array.dtype == bool:
-            raise ValueError(f"{name} must contain numeric values, not booleans.")
         array = np.array(raw_array, dtype=float, copy=True)
     except (TypeError, ValueError) as error:
         raise ValueError(
@@ -379,10 +344,10 @@ def _to_validated_loss_ratio(
     expected_length: int,
 ) -> FloatArray:
     """Validate a scalar or per-year non-negative assumed loss ratio."""
+    raw_array = np.asarray(assumed_loss_ratio)
+    if raw_array.dtype == bool:
+        raise ValueError("assumed_loss_ratio must be numeric, not boolean.")
     try:
-        raw_array = np.asarray(assumed_loss_ratio)
-        if raw_array.dtype == bool:
-            raise ValueError("assumed_loss_ratio must be numeric, not boolean.")
         loss_ratio_array = np.array(raw_array, dtype=float, copy=True)
     except (TypeError, ValueError) as error:
         raise ValueError(

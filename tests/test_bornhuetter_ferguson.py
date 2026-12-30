@@ -15,6 +15,7 @@ from reserving.models.bornhuetter_ferguson import (
     compute_expected_paid_proportions,
     expected_ultimate_claims_from_premium,
 )
+from reserving.models.chain_ladder import ChainLadder, compute_ultimate_claims
 
 NAN = np.nan
 
@@ -23,32 +24,6 @@ HAND_CHECKED_CUMULATIVE_PAYMENTS = [
     [110.0, 168.0, NAN],
     [120.0, NAN, NAN],
 ]
-
-
-def _chain_ladder_ultimate_claims(triangle: Triangle) -> np.ndarray:
-    """Compute chain-ladder ultimate claims directly for benchmark priors."""
-    cumulative_payments = triangle.cumulative_payments
-    number_of_development_ages = triangle.number_of_development_ages
-    development_factors = np.array(
-        [
-            np.sum(
-                cumulative_payments[
-                    : number_of_development_ages - 1 - development_age_index,
-                    development_age_index + 1,
-                ]
-            )
-            / np.sum(
-                cumulative_payments[
-                    : number_of_development_ages - 1 - development_age_index,
-                    development_age_index,
-                ]
-            )
-            for development_age_index in range(number_of_development_ages - 1)
-        ],
-        dtype=float,
-    )
-    expected_paid_proportions = compute_expected_paid_proportions(development_factors)
-    return triangle.latest_cumulative_payments / expected_paid_proportions
 
 
 def test_hand_checked_three_by_three_example() -> None:
@@ -103,7 +78,7 @@ def test_raa_reproduces_england_and_verrall_table_31() -> None:
 
     # England and Verrall (Section 7.11.9, Table 31) keep the chain-ladder
     # ultimate for accident years 1..9 and set the prior for year 10 to 16,000.
-    prior_expected_ultimate_claims = _chain_ladder_ultimate_claims(triangle)
+    prior_expected_ultimate_claims = compute_ultimate_claims(triangle).copy()
     prior_expected_ultimate_claims[-1] = 16_000.0
 
     estimate = BornhuetterFerguson(
@@ -121,21 +96,23 @@ def test_raa_reproduces_england_and_verrall_table_31() -> None:
 def test_chain_ladder_prior_reproduces_genins_chain_ladder_reserves() -> None:
     """Using chain-ladder ultimates as priors reproduces chain-ladder reserves."""
     triangle = load_genins_triangle()
-    chain_ladder_ultimates = _chain_ladder_ultimate_claims(triangle)
+    chain_ladder_estimate = ChainLadder().estimate(triangle)
 
     estimate = BornhuetterFerguson(
-        expected_ultimate_claims=chain_ladder_ultimates
+        expected_ultimate_claims=chain_ladder_estimate.ultimate_claims
     ).estimate(triangle)
 
-    # Published reserves in thousands from Mack (1993), Table 2.
-    published_reserves_in_thousands = np.array(
-        [0, 95, 470, 710, 985, 1419, 2178, 3920, 4279, 4626]
+    np.testing.assert_allclose(estimate.reserves, chain_ladder_estimate.reserves)
+    np.testing.assert_allclose(
+        estimate.ultimate_claims, chain_ladder_estimate.ultimate_claims
     )
-    np.testing.assert_array_equal(
-        np.rint(estimate.reserves / 1000.0), published_reserves_in_thousands
+    assert estimate.completed_cumulative_payments is not None
+    assert chain_ladder_estimate.completed_cumulative_payments is not None
+    np.testing.assert_allclose(
+        estimate.completed_cumulative_payments,
+        chain_ladder_estimate.completed_cumulative_payments,
     )
     assert round(estimate.total_reserve / 1000.0) == 18_681
-    np.testing.assert_allclose(estimate.ultimate_claims, chain_ladder_ultimates)
 
 
 def test_tail_factor_scales_paid_proportions_and_adds_tail_reserve() -> None:
