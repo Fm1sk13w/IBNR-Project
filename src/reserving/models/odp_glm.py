@@ -238,8 +238,10 @@ def compute_analytic_prediction_variances(
 
     linear_predictor_covariance = design_matrix @ covariance @ design_matrix.T
 
-    process_variance = np.zeros(number_of_accident_years, dtype=float)
-    estimation_variance = np.zeros(number_of_accident_years, dtype=float)
+    process_variance: FloatArray = np.zeros(number_of_accident_years, dtype=np.float64)
+    estimation_variance: FloatArray = np.zeros(
+        number_of_accident_years, dtype=np.float64
+    )
 
     for accident_year_index in range(number_of_accident_years):
         cell_positions = np.nonzero(row_indices == accident_year_index)[0]
@@ -454,28 +456,32 @@ class OverDispersedPoissonGLM:
 
         # Use normalized_cov_params * phi so zero-dispersion triangles remain
         # well-defined and both Pearson and deviance scales share the same path.
-        parameter_covariance = (
-            np.asarray(fitted_model.normalized_cov_params, dtype=float)
+        parameter_covariance: FloatArray = (
+            np.asarray(fitted_model.normalized_cov_params, dtype=np.float64)
             * dispersion_parameter
         )
 
-        future_means = np.asarray(
-            fitted_model.predict(future_design_matrix), dtype=float
+        future_means: FloatArray = np.asarray(
+            fitted_model.predict(future_design_matrix), dtype=np.float64
         )
-        expected_incremental_payments = np.empty(
-            (number_of_accident_years, number_of_development_ages), dtype=float
+        expected_incremental_payments: FloatArray = np.empty(
+            (number_of_accident_years, number_of_development_ages), dtype=np.float64
         )
         expected_incremental_payments[observed_rows, observed_columns] = (
             fitted_observed_means
         )
         expected_incremental_payments[future_rows, future_columns] = future_means
 
-        future_increment_grid = np.zeros(
-            (number_of_accident_years, number_of_development_ages), dtype=float
+        future_increment_grid: FloatArray = np.zeros(
+            (number_of_accident_years, number_of_development_ages), dtype=np.float64
         )
         future_increment_grid[future_rows, future_columns] = future_means
-        reserves = np.sum(future_increment_grid, axis=1)
-        ultimate_claims = triangle.latest_cumulative_payments + reserves
+        reserves: FloatArray = np.asarray(
+            np.sum(future_increment_grid, axis=1), dtype=np.float64
+        )
+        ultimate_claims: FloatArray = np.asarray(
+            triangle.latest_cumulative_payments + reserves, dtype=np.float64
+        )
         total_reserve = float(np.sum(reserves))
 
         completed_cumulative_payments = _build_completed_cumulative_payments(
