@@ -1,81 +1,77 @@
 # Chain-ladder method
 
-This note summarizes the deterministic chain-ladder method implemented in
-`src/reserving/models/chain_ladder.py`, following Mack (1993), Section 2, England and
-Verrall (2002), Section 2.1, and the project notation in [notation.md](notation.md).
+## Purpose and assumptions
 
-## Idea and assumptions
+Chain-ladder estimates outstanding claims from a cumulative claims triangle.
+It assumes a common development pattern across accident years: the conditional
+expected cumulative claims at the next age equal the current cumulative claims
+multiplied by an age-specific development factor. Accident-year paths are assumed
+independent in Mack's formulation. Changes in inflation, claim handling or
+settlement patterns can make historical factors less representative of the future.
 
-The chain-ladder method forecasts future cumulative payments by assuming that claims
-grow by the same proportional factor from one development age to the next across all
-accident years.
+The deterministic chain-ladder method produces point estimates, not measures
+of prediction uncertainty. Mack's model extends it with a variance structure.
 
-Following Mack (1993), Section 2, the implicit assumptions are:
+## Calculation
 
-1. **Proportional expected growth:** there exist development factors
-   $`f_1, \dots, f_{n-1} > 0`$ such that
+The notation follows [notation.md](notation.md). For an $n$-by-$n$ triangle,
+the development factor from age $k$ to $k+1$ is
 
-   ```math
-   \mathbb{E}[C_{i,k+1} \mid C_{i,1}, \dots, C_{i,k}] = f_k C_{i,k},
-   \qquad 1 \le i \le n, \; 1 \le k \le n - 1.
-   ```
+$$
+\widehat f_k =
+\frac{\sum_{j=1}^{n-k} C_{j,k+1}}{\sum_{j=1}^{n-k} C_{j,k}},
+\qquad k=1,\ldots,n-1.
+$$
 
-2. **Independence between accident years:** the development paths
-   $`\{C_{i,1}, \dots, C_{i,n}\}`$ and $`\{C_{j,1}, \dots, C_{j,n}\}`$ for
-   $`i \neq j`$ are independent.
+Only accident years with both ages observed enter each ratio. This is a
+volume-weighted estimate, not the unweighted average of individual ratios.
 
-In practice, calendar-year effects—such as changing claims inflation, shifts in
-settlement speed, or changes in case-reserving practice—can violate these assumptions.
+Let $d_i=n+1-i$ denote the latest observed development age for accident year
+$i$. Future cumulative payments are predicted recursively:
 
-## Formulas
+$$
+\widehat C_{i,d_i}=C_{i,d_i},\qquad
+\widehat C_{i,k+1}=\widehat C_{i,k}\widehat f_k,
+\qquad k=d_i,\ldots,n-1.
+$$
 
-From the observed cumulative payments $`C_{i,k}`$ ($`i + k \le n + 1`$), the
-volume-weighted development factor from age $`k`$ to age $`k + 1`$ uses only the
-$`n - k`$ accident years observed at both ages:
+The ultimate estimate includes the optional externally supplied tail factor
+$t$, which defaults to 1:
 
-```math
-\widehat{f}_k = \frac{\sum_{j=1}^{n-k} C_{j,k+1}}{\sum_{j=1}^{n-k} C_{j,k}},
-\qquad k = 1, \dots, n - 1.
-```
+$$
+\widehat U_i=t\widehat C_{i,n},\qquad
+\widehat R_i=\widehat U_i-C_{i,d_i},\qquad
+\widehat R=\sum_{i=1}^{n}\widehat R_i.
+$$
 
-Starting from each accident year's latest observed payment $`C_{i,d_i}`$ at age
-$`d_i = n + 1 - i`$, future cumulative payments up to development age $`n`$ are
-completed recursively:
+The tail factor only adjusts ultimate claims; the completed triangle still ends
+at development age $n$. With the default tail factor, the oldest accident year
+has zero outstanding reserve.
 
-```math
-\widehat{C}_{i,d_i} = C_{i,d_i},
-\qquad
-\widehat{C}_{i,k} = \widehat{C}_{i,k-1} \widehat{f}_{k-1},
-\qquad k = d_i + 1, \dots, n.
-```
+## Implementation
 
-With an optional `tail_factor` (default `1.0`, meaning no development after age $`n`$),
-the estimated ultimate claims, accident-year reserves, and total reserve are
+- `estimate_development_factors` uses paired observations and rejects a zero
+  denominator.
+- `complete_triangle` fills future cells on a copy, preserving observed data.
+- `calculate_ultimate_claims`, `calculate_reserves` and
+  `calculate_total_reserve` produce the reserve point estimates.
+- `ChainLadder.estimate` returns the shared `ReserveEstimate`, including its
+  development factors and completed cumulative triangle for reuse by other
+  models. Prediction-error and variance fields remain unset.
 
-```math
-\widehat{C}_{i,\text{ultimate}} = \widehat{C}_{i,n} \cdot \text{tail\_factor},
-\qquad
-\widehat{R}_i = \widehat{C}_{i,\text{ultimate}} - C_{i,d_i},
-\qquad
-\widehat{R} = \sum_{i=1}^{n} \widehat{R}_i.
-```
+## Published benchmarks
 
-## Implementation notes
+With no tail adjustment, the tests compare the GenIns factors and reserves
+with Mack (1993), Tables 1 and 2, and the RAA factors and reserves with England
+and Verrall (2002), Tables 12 and 13. Tolerances reflect the precision printed
+in the papers. The GenIns reserve table is in thousands; internal calculations
+use the original data units and do not round intermediate values.
 
-- `src/reserving/models/chain_ladder.py` provides standalone functions for every step:
-  - `estimate_development_factors(triangle)`
-  - `complete_cumulative_payments(triangle, development_factors=None)`
-  - `compute_ultimate_claims(triangle, development_factors=None, tail_factor=1.0)`
-  - `compute_reserves(triangle, development_factors=None, tail_factor=1.0)`
-  - `compute_total_reserve(triangle, development_factors=None, tail_factor=1.0)`
-- `ChainLadder(tail_factor=1.0)` implements the `ReservingMethod` protocol and returns
-  a read-only `ReserveEstimate` with `development_factors` and
-  `completed_cumulative_payments` populated so downstream methods (Mack's model,
-  Bornhuetter-Ferguson, and the bootstrap) can reuse them directly.
-- Because the classical chain-ladder method only produces point estimates, the
-  uncertainty fields on `ReserveEstimate` remain `None`.
+## References
 
-## Published benchmarks verified in tests
-
-- **GenIns** (Mack 1993, Tables 1 and 2, p. 221): development factors `3.49, 1.75, 1.46, 1.174, 1.104, 1.086, 1.054, 1.077, 1.018` and accident-year reserves `95, 470, 710, 985, 1419, 2178, 3920, 4279, 4626` (in thousands; overall `18,681`).
-- **RAA** (England and Verrall 2002, Table 1, p. 464): development factors `2.999, 1.624, 1.271, 1.172, 1.113, 1.042, 1.033, 1.017, 1.009` and accident-year reserves `154, 617, 1636, 2747, 3649, 5435, 10907, 10650, 16339` (overall `52,135`).
+- Mack, T. (1993). *Distribution-free calculation of the standard error of chain
+  ladder reserve estimates*. ASTIN Bulletin, 23(2), 213–225. Sections 2 and 4.
+  [DOI](https://doi.org/10.2143/AST.23.2.2005092).
+- England, P. D., & Verrall, R. J. (2002). *Stochastic claims reserving in general
+  insurance*. British Actuarial Journal, 8(3), 443–518. Sections 2.1 and 7.5.
+  [DOI](https://doi.org/10.1017/S1357321700003809).
