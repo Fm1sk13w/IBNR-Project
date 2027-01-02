@@ -10,12 +10,10 @@ England and Verrall (2002), Sections 2.3 and 7.2 (Equations 7.1 to 7.9):
   ``alpha_1 = beta_1 = 0``.
 - Quasi-likelihood fitting (Section 2.3.5):
   Incremental payments are fitted with ``statsmodels`` using the Poisson family
-  and logarithmic link. Because quasi-likelihood estimation only requires
-  strictly positive row and column sums of incremental payments (Section 2.3.2),
-  isolated negative incremental payments (such as cell (2, 7) = -103 in RAA) are
-  retained directly without dropping or reweighting them. Strictly positive
-  starting means are supplied to IRLS so initialization never fails when
-  individual increments are negative.
+  and logarithmic link. Isolated negative incremental payments (such as cell
+  (2, 7) = -103 in RAA) are retained directly without dropping or reweighting
+  them. A positive fitted mean in every cell requires strictly positive observed
+  accident-year sums and chain-ladder development factors greater than 1.
 - Over-dispersion parameter ``dispersion_parameter`` (``phi``):
   By default (``dispersion_method="pearson"``), ``phi`` is estimated from the
   Pearson chi-square statistic divided by residual degrees of freedom
@@ -52,6 +50,7 @@ from statsmodels.tools.sm_exceptions import PerfectSeparationWarning
 
 from reserving.data import Triangle
 from reserving.models.base import FloatArray, ReserveEstimate
+from reserving.models.chain_ladder import estimate_development_factors
 
 DispersionMethod = Literal["pearson", "deviance"]
 _VALID_DISPERSION_METHODS: tuple[DispersionMethod, ...] = ("pearson", "deviance")
@@ -177,7 +176,7 @@ def compute_dispersion_parameter(
         return max(pearson_chi_square / degrees_of_freedom, 0.0)
 
     # Quasi-Poisson unit deviance sets X * log(X / m) = 0 whenever X <= 0,
-    # matching the S-PLUS calculation in England and Verrall (2002), Table 2.
+    # which reproduces the dispersion in England and Verrall (2002), Table 2.
     positive_mask = observed > 0.0
     safe_ratio = np.where(positive_mask, observed / fitted, 1.0)
     log_term = np.where(positive_mask, observed * np.log(safe_ratio), 0.0)
@@ -320,9 +319,9 @@ class OverDispersedPoissonGLM:
     via Equations 7.7 to 7.9.
 
     Isolated negative incremental payments are retained directly under the
-    quasi-likelihood formulation (Section 2.3.5) as long as all observed row
-    sums and column sums of incremental payments remain strictly positive
-    (Section 2.3.2).
+    quasi-likelihood formulation (Section 2.3.5) as long as all observed
+    accident-year sums are strictly positive and all chain-ladder development
+    factors are greater than 1.
 
     Parameters
     ----------
@@ -367,8 +366,8 @@ class OverDispersedPoissonGLM:
         ----------
         triangle : Triangle
             Observed cumulative claims run-off triangle with at least three
-            accident years and strictly positive observed row and column sums
-            of incremental payments.
+            accident years, strictly positive observed row and column sums of
+            incremental payments, and development factors greater than 1.
 
         Returns
         -------
@@ -382,7 +381,7 @@ class OverDispersedPoissonGLM:
         ValueError
             If the triangle has fewer than three accident years or has any
             non-positive observed row sum or column sum of incremental
-            payments.
+            payments, or a development factor not greater than 1.
         RuntimeError
             If the ``statsmodels`` IRLS fit does not converge to finite
             parameter estimates.
@@ -398,6 +397,14 @@ class OverDispersedPoissonGLM:
 
         incremental_payments = triangle.to_incremental().to_numpy(dtype=float)
         _validate_positive_marginals(incremental_payments, triangle)
+
+        # Positive row and column sums are not sufficient: every chain-ladder
+        # factor must exceed 1, otherwise some fitted mean would not be positive.
+        if np.any(estimate_development_factors(triangle) <= 1.0):
+            raise ValueError(
+                "Over-dispersed Poisson GLM requires all chain-ladder development "
+                "factors to be greater than 1."
+            )
 
         observed_mask = ~triangle.future_cells_mask
         future_mask = triangle.future_cells_mask
@@ -418,13 +425,6 @@ class OverDispersedPoissonGLM:
             number_of_development_ages=number_of_development_ages,
         )
 
-        # Strictly positive constant starting means ensure IRLS initializes
-        # cleanly even when individual observed increments are negative.
-        starting_means = np.full(
-            len(observed_increments),
-            float(np.mean(observed_increments)),
-            dtype=float,
-        )
         glm = sm.GLM(
             observed_increments,
             observed_design_matrix,
@@ -436,7 +436,6 @@ class OverDispersedPoissonGLM:
             warnings.simplefilter("ignore", PerfectSeparationWarning)
             fitted_model = glm.fit(
                 scale="X2",
-                mu_start=starting_means,
                 tol_criterion="params",
             )
 

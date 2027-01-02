@@ -25,25 +25,23 @@ with a logarithmic link function and a cross-classified linear predictor (Equati
 
 Because the row and column sums of fitted incremental payments equal the observed row
 and column sums, the predicted future payments reproduce the deterministic
-chain-ladder reserves identically whenever all observed row sums and column sums of
-incremental payments are strictly positive.
+chain-ladder reserves identically whenever all observed row sums are strictly positive
+and all development factors are greater than 1.
 
 ## Handling negative incremental payments
 
 Following England and Verrall (2002), Section 2.3.5, the model is fitted via the
 Poisson quasi-likelihood (`statsmodels.api.GLM` with the Poisson family and log link).
 Quasi-likelihood estimation does not require integer or strictly positive individual
-observations—only strictly positive observed row sums and column sums (Section 2.3.2).
+observations (Section 2.3.5).
 
 - Isolated negative incremental payments (such as cell `(2, 7) = -103` in the RAA
   triangle) are retained directly without dropping or reweighting them, preserving exact
   equality with the chain-ladder reserves.
-- Strictly positive constant starting values (`mu_start = mean(observed_increments)`)
-  are passed to IRLS so initialization succeeds even if a negative cell is larger in
-  magnitude than the sample mean.
-- If any observed accident-year row sum or development-age column sum is non-positive,
-  `OverDispersedPoissonGLM` raises a `ValueError` because the log-linear quasi-Poisson
-  model has no finite solution.
+- A solution with positive fitted means exists only if all observed accident-year sums
+  are strictly positive and all chain-ladder development factors are greater than 1.
+  Positive development-age column sums (Section 2.3.2) are necessary but not sufficient.
+  `OverDispersedPoissonGLM` raises a `ValueError` when these conditions are violated.
 
 ## Over-dispersion parameter $`\phi`$
 
@@ -70,7 +68,7 @@ Two dispersion estimators are supported:
   ```
 
   with $`X_{i,k} \log(X_{i,k} / \widehat{m}_{i,k}) = 0`$ whenever $`X_{i,k} \le 0`$.
-  This matches the S-PLUS dispersion reported in England and Verrall (2002), Tables 2
+  This reproduces the dispersion reported in England and Verrall (2002), Tables 2
   and 3 (`1049.8` on RAA, compared to `983.6` under Pearson chi-square; on GenIns the
   two agree to within 0.5%: `52,601` vs. `52,862`).
 
@@ -105,10 +103,14 @@ to 7.9):
   \operatorname{MSEP}[\widehat{R}]
   \approx \sum_{(i,k) \in \Delta} \widehat{\phi} \, \widehat{m}_{i,k}
   + \sum_{(i,k) \in \Delta} \widehat{m}_{i,k}^2 \operatorname{Var}[\widehat{\eta}_{i,k}]
-  + 2 \sum_{\substack{(i_1, k_1), (i_2, k_2) \in \Delta \\ (i_1, k_1) \neq (i_2, k_2)}}
+  + \sum_{\substack{(i_1, k_1), (i_2, k_2) \in \Delta \\ (i_1, k_1) \neq (i_2, k_2)}}
       \widehat{m}_{i_1, k_1} \widehat{m}_{i_2, k_2}
       \operatorname{Cov}[\widehat{\eta}_{i_1, k_1}, \widehat{\eta}_{i_2, k_2}].
   ```
+
+The second sum runs over ordered pairs, so every covariance already appears twice.
+Equation 7.9 as printed in the article has an additional factor of 2 in front of this
+sum, which would count each covariance twice and contradict the published Table 3.
 
 In matrix form, the estimation variance terms are evaluated cleanly as
 $`\widehat{m}_{\Delta_i}^T \widehat{\Sigma}_{\eta, i} \widehat{m}_{\Delta_i}`$ per
@@ -124,4 +126,4 @@ in total. Taking square roots gives `prediction_errors` and `total_prediction_er
   overall: `18,193`).
 - **GenIns** (Mack 1993, Table 2): reserves match chain-ladder (`18,681` thousand) and
   the analytic prediction error agrees with the bootstrap standard deviation to within
-  about 1%.
+  about 2%.

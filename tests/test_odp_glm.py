@@ -276,6 +276,21 @@ def test_non_positive_row_sum_raises_value_error() -> None:
         OverDispersedPoissonGLM().estimate(triangle)
 
 
+def test_development_factor_below_one_raises_value_error() -> None:
+    # All observed row and column sums are positive, but the first factor is 0.625.
+    with pytest.warns(NegativeIncrementalPaymentsWarning):
+        triangle = Triangle.from_incremental(
+            [
+                [-50.0, 10.0, 100.0],
+                [10.0, 5.0, NAN],
+                [100.0, NAN, NAN],
+            ]
+        )
+
+    with pytest.raises(ValueError, match="development factors"):
+        OverDispersedPoissonGLM().estimate(triangle)
+
+
 def test_invalid_dispersion_method_rejected() -> None:
     with pytest.raises(ValueError, match="dispersion_method"):
         OverDispersedPoissonGLM(dispersion_method="invalid")  # type: ignore[arg-type]
